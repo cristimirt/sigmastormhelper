@@ -44,6 +44,9 @@ The helper only changes how pages look and how they are used in your own browser
 - **101 Highridge HQ** keeps its full name on the map (it showed as "Highridge HQ"), so the Path Finder and the Guide and wiki buttons work there.
 - **World maps**: an area's tooltip shows its minimum level. The Path Finder there now starts from the world map itself, not from one of its areas.
 - **More map data** built in: 15 more tiles, and two tiles in Highridge Mines (Shaft) that differ from their usual picture.
+- **Transit Portal**: with a destination picked in the Path Finder, it says where to teleport and highlights that destination's row.
+- Areas whose name the game writes with two spaces, such as Raga Domain (Lonely Road), are found by the Path Finder again.
+- **Action List**, other players: where player combat is off, the Attack button is greyed out and its tooltip says so, instead of the text pushing the player's name out of the row.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.

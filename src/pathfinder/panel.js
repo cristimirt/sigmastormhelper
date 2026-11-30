@@ -108,6 +108,15 @@ function wikiLink(name) {
   return ' <a class="wk" href="https://sigmastorm2.fandom.com/wiki/' + page + '" target="_blank" rel="noopener" title="Open ' + esc(name) + ' on the wiki">W</a>';
 }
 
+// On a Transit Portal page: `fn` is told where to teleport (a world map's name) each time the panel is drawn, '' when the way does not
+// start with this portal or the panel is closed.
+let portalWatch = null;
+export function watchPortal(fn) {
+  portalWatch = fn;
+  draw();
+}
+const teleportTo = () => (st.open && st.route && st.route[0] && st.route[0].edge.kind === 'portal' ? st.route[0].edge.to : '');
+
 function bodyHtml() {
   const { router, dest, here, route } = st;
   if (!dest) return '<div class="m">' + (st.mode === 'level' ? 'Type a level above, then pick one of its areas.' : 'Type an area name above to see the way there.') + '</div>';
@@ -122,12 +131,13 @@ function bodyHtml() {
   const first = route[0];
   const walk = liveWalk(first, st.tile);
   const moves = Math.max(0, Math.round(route.total - first.walk + walk));
-  const m = stepMain(router, first);
+  const atPortal = !!portalWatch && first.edge.kind === 'portal'; // you are looking at this portal's list: say what to pick in it
+  const m = atPortal ? { lead: 'Teleport from this portal to', main: stepMain(router, first).main, sub: 'Travel Here in the highlighted row' } : stepMain(router, first);
   h += '<div class="ct"><b>' + route.length + '</b> step' + (route.length === 1 ? '' : 's') + ' · about <b>' + moves + '</b> moves</div>';
   h += '<div class="nx"><div class="in">Next, in ' + esc(first.from) + wikiLink(first.from) + '</div>' + (m.lead ? '<div class="ld">' + esc(m.lead) + '</div>' : '') +
     '<div class="bg">' + esc(m.main) + wikiLink(first.edge.to) + '</div>' + (m.sub ? '<div class="sb">' + esc(m.sub) + '</div>' : '') +
     (first.edge.note ? '<div class="nt">' + esc(first.edge.note) + '</div>' : '');
-  if (startsOnTile(first)) h += walk === 0 ? '<div class="aw hr">You are on the tile</div>' : '<div class="aw">' + walk + ' move' + (walk === 1 ? '' : 's') + ' away</div>';
+  if (startsOnTile(first) && !atPortal) h += walk === 0 ? '<div class="aw hr">You are on the tile</div>' : '<div class="aw">' + walk + ' move' + (walk === 1 ? '' : 's') + ' away</div>';
   h += '</div>';
   if (route.length > 1) {
     h += '<ol class="rs" start="2">' + route.slice(1).map((s) => '<li><span>' + esc(s.from) + '</span>' + esc(stepShort(router, s)) + wikiLink(s.edge.to) + '</li>').join('') + '</ol>';
@@ -144,6 +154,7 @@ function draw() {
   p.querySelector('.bd').innerHTML = bodyHtml();
   const area = st.here ? st.here.name : S.loc && S.loc.area; // the website opens on the area you are in
   p.querySelector('.ft a').href = siteUrl() + (area ? '#area=' + encodeURIComponent(area) : '');
+  if (portalWatch) portalWatch(teleportTo());
 }
 
 function ensurePanel() {

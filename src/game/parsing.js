@@ -7,13 +7,14 @@ const unJs = (s) => s.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (m,
 
 export const fixImgHosts = (html) => fixHellforge(html).replace(/https?:\/\/(?:\d{1,3}(?:\.\d{1,3}){3}|fileserver\.huntedcow\.com)\/sigma2\//g, 'https://cdn.sigmastorm.com/');
 
-// A name starts with a letter; a number in front of it belongs to it too ("101 Highridge HQ").
+// A name starts with a letter; a number in front of it belongs to it too ("101 Highridge HQ"). The game writes some with two spaces
+// ("Raga Domain (Lonely  Road)"): they become one, as the Path Finder's data has them.
 const LOC_RE =/((?:\d+ )?[A-Za-z][\w' ]*(?:\([^)]*\))?)\s*-\s*\((\d+),\s*(\d+)\)/;
 
 export function parseLoc(doc) {
   const cb = doc.querySelector('td[background*="coord_bg"]');
   const m = ((cb && cb.textContent.match(LOC_RE)) || (doc.body.textContent || '').match(LOC_RE));
-  return m ? { area: m[1].trim(), x: parseInt(m[2], 10), y: parseInt(m[3], 10) } : null;
+  return m ? { area: m[1].replace(/\s+/g, ' ').trim(), x: parseInt(m[2], 10), y: parseInt(m[3], 10) } : null;
 }
 
 export function parseMoves(doc, loc) {

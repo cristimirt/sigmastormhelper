@@ -28,14 +28,14 @@ function ensurePanel() {
 // The creature list of the page, shown in the floating action list.
 // The game's action buttons are <input type=image> controls that only work inside their original form,
 // which is lost when the markup is copied. So find the matching original control and submit its form data.
+const CONTROLS = 'input[type="image"], input[type="submit"], button';
+
 export function submitAction(clone) {
   const ad = document.getElementById('actionDiv');
   const t = ad && ad.nextElementSibling;
   if (!t) return;
-  const sel = 'input[type="image"], input[type="submit"], button';
-  const panel = document.getElementById('ssh-al');
-  const idx = [...panel.querySelectorAll(sel)].indexOf(clone);
-  const target = [...t.querySelectorAll(sel)][idx];
+  const n = clone.getAttribute('data-sshi'); // its place among the game's controls (the list has fewer: the creatures' attack forms are links)
+  const target = n === null ? null : t.querySelectorAll(CONTROLS)[+n];
   if (!target) return;
   let form = { action: 'index.php', method: 'post' };
   let fields = [];
@@ -415,6 +415,25 @@ export async function refreshActions() {
   if (rf2) rf2.classList.remove('spin');
 }
 
+// A player who cannot be attacked: the game writes why beside the greyed button, which pushes the player's name out of the row. The
+// words become the button's tooltip.
+function playerRows(bd) {
+  bd.querySelectorAll('form').forEach((f) => {
+    if (!f.querySelector('input[name="subcmd"][value="attackplayer"]')) return;
+    const btn = f.querySelector('button, input[type="image"], input[type="submit"]');
+    if (!btn || !btn.disabled) return;
+    const why = [...f.children].filter((c) => c.tagName === 'SPAN');
+    const text = why.map((c) => c.textContent.trim()).join(' ') || 'Player combat is unavailable in this area.';
+    why.forEach((c) => c.remove());
+    const off = document.createElement('span'); // a disabled button gets no mouse events: the tooltip is on what is around it
+    off.className = 'ssh-noatk';
+    off.title = text;
+    btn.removeAttribute('title');
+    btn.replaceWith(off);
+    off.append(btn);
+  });
+}
+
 export function renderActions(text) {
   const bd = ensurePanel().querySelector('.bd');
   if (text) {
@@ -426,6 +445,7 @@ export function renderActions(text) {
   const t = ad && ad.nextElementSibling && ad.nextElementSibling.tagName === 'TABLE' ? ad.nextElementSibling : null;
   if (t && t.querySelector('a, input[type="image"], input[type="submit"], button')) {
     bd.innerHTML = t.outerHTML.replace(/display:\s*none;?/g, '').replace(/ id="attackLink(\d+)"/g, ' data-atk="$1"');
+    bd.querySelectorAll(CONTROLS).forEach((c, i) => c.setAttribute('data-sshi', i));
     // the attack buttons are small POST forms now (id attackForm1, attackForm2, ...): each becomes the link it used to be, to an address that
     // stands for the form (fetch sends it as the POST)
     bd.querySelectorAll('form').forEach((f) => {
@@ -445,6 +465,7 @@ export function renderActions(text) {
     bd.innerHTML = '<div class="none">Nothing to do here.</div>';
   }
   unslash(bd);
+  playerRows(bd);
   tableToDivs(bd);
   placeResults(bd);
   loadMechanic(bd);
