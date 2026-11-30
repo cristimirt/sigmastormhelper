@@ -15,9 +15,12 @@ const tileIdAt = (area, x, y) => {
   return m ? m[1] : '';
 };
 
+// a single tile that differs from its picture, as built in ('' = none)
+const builtOver = (area, key) => (DATA.over[area] && DATA.over[area][key]) || '';
+
 // 'w' walkable, 'b' blocked, '' unknown
 function tileState(area, x, y) {
-  const o = S.learn.over[area] && S.learn.over[area][x + ',' + y];
+  const o = (S.learn.over[area] && S.learn.over[area][x + ',' + y]) || builtOver(area, x + ',' + y);
   if (o) return o;
   const id = tileIdAt(area, x, y);
   if (!id) return 'b';
@@ -39,8 +42,8 @@ export function learnFrom() {
     const seen = m.enabled ? 'w' : 'b';
     const id = tileIdAt(area, m.x, m.y);
     if (!id) return;
-    const known = S.learn.tiles[id] || DATA.tiles[id] || (/^\d+_\d+$/.test(id) ? '' : 'w');
     const key = m.x + ',' + m.y;
+    const known = builtOver(area, key) || S.learn.tiles[id] || DATA.tiles[id] || (/^\d+_\d+$/.test(id) ? '' : 'w');
     const ov = S.learn.over[area] || (S.learn.over[area] = {});
     if (!known) { S.learn.tiles[id] = seen; changed = true; } else if (known !== seen) { if (ov[key] !== seen) { ov[key] = seen; changed = true; } } else if (ov[key]) { delete ov[key]; changed = true; }
   });

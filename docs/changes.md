@@ -43,6 +43,7 @@ The helper only changes how pages look and how they are used in your own browser
 - **Path Finder** panel: every zone on the way has a **W** link to its wiki page, and the website link opens the website on the area you are in.
 - **101 Highridge HQ** keeps its full name on the map (it showed as "Highridge HQ"), so the Path Finder and the Guide and wiki buttons work there.
 - **World maps**: an area's tooltip shows its minimum level. The Path Finder there now starts from the world map itself, not from one of its areas.
+- **More map data** built in: 15 more tiles, and two tiles in Highridge Mines (Shaft) that differ from their usual picture.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.
