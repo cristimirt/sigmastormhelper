@@ -3,11 +3,12 @@
 // kept in localStorage, so a data fix reaches the players without a new build of the script.
 import { PREFIX } from './constants.js';
 
-export const DATA = { tiles: {}, skills: {}, extra: {}, realms: {}, guidemap: {} };
+export const DATA = { tiles: {}, skills: {}, extra: {}, realms: {}, guidemap: {}, over: {} };
 
 // guidemap: the pictures of the shops (s) and of the stairways (a) on the maps of the guide, by area number and by "x,y" (from the wiki)
+// over: single tiles that differ from what their picture usually means, by area name and by "x,y"
 // key in DATA -> file name in data/
-const FILES = { tiles: 'tiles', skills: 'skills', extra: 'buffs-extra', realms: 'realms', guidemap: 'guidemap' };
+const FILES = { tiles: 'tiles', skills: 'skills', extra: 'buffs-extra', realms: 'realms', guidemap: 'guidemap', over: 'tiles-over' };
 
 export async function loadData(ctx) {
   const manifest = (ctx && ctx.manifest) || {};

@@ -127,7 +127,7 @@ export function initTips() {
   // The buttons of the banner and of the map: their title is shown as this tooltip, at once (the browser's own makes you wait).
   // The text moves from title to data-tip, so the browser does not show it too; a title set again later replaces it.
   const BUTTONS = '#ssh-hdr a, #ssh-hdr form, #ssh-map button, #ssh-map a.ssh-lk, #ssh-pfbtn, .wp-qb, .wp-qi, ' +
-    '#ssh-al .hd [title], #ssh-al .ssh-repair, #ssh-al [data-walkcancel], #ssh-al .clog, #ssh-pf button, #ssh-pf .x, #ssh-jf .jf-act input, #ssh-cr .cr-act input';
+    '#ssh-al .hd [title], #ssh-al .ssh-repair, #ssh-al .ssh-noatk, #ssh-al [data-walkcancel], #ssh-al .clog, #ssh-pf button, #ssh-pf .x, #ssh-jf .jf-act input, #ssh-cr .cr-act input';
   const buttonText = (el) => {
     const titled = [el, ...el.querySelectorAll('[title]')].filter((x) => x.hasAttribute('title'));
     if (titled.length) {
