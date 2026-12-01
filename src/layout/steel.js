@@ -19,7 +19,7 @@ import { tableToDivs } from './tablediv.js';
 
 const SKIN = 'https://cdn.sigmastorm.com/skin/';
 // The game's title bars that are glass (dark blue); the others are steel. The class `glass` on the header says it (see steelContainer).
-const GLASS = /(bank_header|header_(artifacts|clear|engineering|factionmanage|ignorelist|joinguildrequest|missiondetails|msgoutbox|recruitment|reserveenergy|skillguide|transitportal))\.jpg/;
+const GLASS = /(bank_header|header_(artifacts|clear|editfactionhistory|engineering|factionmanage|ignorelist|joinguildrequest|missiondetails|modifylogo|modifywebsite|msgoutbox|recruitment|reserveenergy|skillguide|transitportal))\.jpg/;
 
 // a strip 2 pixels wide, from top to bottom, at x pixels from the left
 const strip = (colour, x) => 'linear-gradient(' + colour + ',' + colour + ') ' + x + 'px 0/2px 100% no-repeat';

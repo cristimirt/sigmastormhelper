@@ -47,6 +47,11 @@ The helper only changes how pages look and how they are used in your own browser
 - **Transit Portal**: with a destination picked in the Path Finder, it says where to teleport and highlights that destination's row.
 - Areas whose name the game writes with two spaces, such as Raga Domain (Lonely Road), are found by the Path Finder again.
 - **Action List**, other players: where player combat is off, the Attack button is greyed out and its tooltip says so, instead of the text pushing the player's name out of the row.
+- **Assign Member Ranks** (and any other page with the Manage Faction title bar) uses the whole width again, instead of being squeezed into the left half.
+- **Rank Management** and the form for a rank are in the Modern layout. The permissions are in two columns, and clicking a permission's name ticks its box.
+- **Modify Faction History** and **Modify Faction Website** are in the Modern layout, with bigger boxes to type in.
+- **Modify Faction Logo** is in the Modern layout.
+- **Faction Structures** is in the Modern layout. Why a structure can't be built is the tooltip of its greyed Build button, so the rows are short.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.

@@ -10,6 +10,7 @@ import { openStore } from './guildstore.js';
 // The Manage Faction page (cmd=guild&subcmd=manage) for the Modern layout: the game's page is a set of about eighty nested tables (the logo,
 // the statistics, the bank, the structures, the members, the store ...). A copy of it is made of divs (layout/tablediv.js), and the game's
 // table stays in the page, hidden in the Modern layout, so the Original layout is untouched. Links and forms are copies that work like the originals.
+// Its sub-pages have the same title bar and get the same copy, without the two columns and their panels.
 
 const CSS = 'html.ssh-modern [data-ssh-gm]{display:none!important}#ssh-gm{display:none}html.ssh-modern #ssh-gm{display:block}' +
   '#ssh-gm>.tg{background-position:0 0}#ssh-gm .gm-col{display:flex;flex-direction:column;min-height:60px}#ssh-gm .gm-col>.sec>.tg{width:100%!important}#ssh-gm .sec.shut{margin-bottom:10px}#ssh-gm .sec.busy{opacity:.55;pointer-events:none}.gm-note{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);z-index:9800;max-width:80vw;padding:7px 16px;background:#0b130b;color:#cfe8cf;border:1px solid #3c5a3c;box-shadow:0 4px 14px #000;font:12px tahoma,sans-serif;text-align:center;pointer-events:none;transition:opacity .4s}.gm-note.bad{background:#1a0b0b;color:#f0c8c8;border-color:#6a3030}#ssh-gm .tgc.gm-l{padding-left:5px!important}#ssh-gm .tgc.gm-r{padding-right:5px!important}'; // each panel fills its column
@@ -141,8 +142,10 @@ export function initGuildManage() {
   grid.querySelectorAll('.gm-col').forEach((col, i) => {
     (stacks[i] || []).forEach((p) => col.append(panelEl(p)));
   });
-  grid.style.gridTemplateColumns = '6px minmax(0,1fr) minmax(0,1fr) 6px'; // two equal columns, a small margin at the sides, a small space between
-  grid.style.columnGap = '6px';
+  if (cols) { // not on the other pages with this title bar (Assign Member Ranks): they keep their one column, as wide as the page
+    grid.style.gridTemplateColumns = '6px minmax(0,1fr) minmax(0,1fr) 6px'; // two equal columns, a small margin at the sides, a small space between
+    grid.style.columnGap = '6px';
+  }
   table.after(root);
   st.textContent += sectionsCss('#ssh-gm', '.gm-h', '.tgc:not(.gm-h)');
   root.addEventListener('submit', (e) => {
