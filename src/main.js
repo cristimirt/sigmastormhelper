@@ -22,6 +22,9 @@ import { initDoppler, isDoppler } from './pages/dopplerarray.js';
 import { initEvolve } from './pages/evolve.js';
 import { initFactionInv } from './pages/factioninv.js';
 import { initGuildManage } from './pages/guildmanage.js';
+import { initRanks, isRanks } from './pages/ranks.js';
+import { initStructures, isStructures } from './pages/structures.js';
+import { initFactionForm, isFactionForm } from './pages/factionforms.js';
 import { initHellforge } from './pages/hellforge.js';
 import { initHome } from './pages/home.js';
 import { initLanding, landingWanted } from './pages/landing.js';
@@ -93,6 +96,9 @@ async function init() {
   if (document.querySelector('form[id^="mechanic-repair-"], form#mechanic-all')) { initBlacksmith(); return; } // the Blacksmith page
   if (document.getElementById('engineering-upgrade') || document.querySelector('td[data-engineering-id]')) { initHellforge(); return; } // the Engineering page
   if (document.getElementById('augmentation-selected')) { initCrafting(); return; } // the Item Augmentation page
+  if (isFactionForm()) { initFactionForm(); return; } // Modify Faction History / Website / Logo
+  if (isStructures()) { initStructures(); return; } // Faction Structures
+  if (isRanks()) { initRanks(); return; } // Rank Management, and adding or editing a rank
   if (document.querySelector('td[background*="header_factionmanage"]')) { initGuildManage(); return; } // the Manage Faction page
   if (behemothPage()) { initBehemoth(behemothPage()); return; } // Behemoth Rewards / Behemoth Kills
   if (isDoppler()) { initDoppler(); return; } // the Doppler Array
