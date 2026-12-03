@@ -1,4 +1,5 @@
 import { decorateHeader, refreshDur, restoreHeader, updateHeader } from '../banner.js';
+import { repairLinks } from '../core/repair.js';
 import { dropEarlyM } from '../core/constants.js';
 import { fetchText, postHref } from '../core/net.js';
 import { S } from '../core/state.js';
@@ -43,6 +44,7 @@ export async function refreshProfile() {
   const nt = parseHtml(html).querySelector('table[background*="large_content_bg"]');
   if (!nt) return false;
   const fresh = document.adoptNode(nt);
+  repairLinks(fresh);
   BP.compDoc = null; // the components' forms of the new content come with it
   old.replaceWith(fresh);
   fixForms(fresh);

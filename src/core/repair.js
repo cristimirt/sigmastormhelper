@@ -4,8 +4,15 @@ import { SKIN } from './constants.js';
 // bottom rows of the page table are missing. The helper (and the Original layout) need the usual structure, so it is rebuilt here, once,
 // before anything reads the page: the same cells and pictures, in the places the other pages have them.
 
+// Some of the game's links have spaces after the "?" ("index.php?  cmd=profile&subcmd=medalguide", the Progress Guide of the profile's
+// Decorations): the server then does not see the first parameter, so the link does not open its page.
+export function repairLinks(root) {
+  root.querySelectorAll('a[href*="? "]').forEach((a) => a.setAttribute('href', a.getAttribute('href').replace(/\?\s+/, '?')));
+}
+
 export function repairPage(doc) {
   const d = doc || document;
+  repairLinks(d);
   const m = d.getElementById('mainContentDiv');
   if (!m || !m.rows || m.rows.length !== 3 || m.rows[1].cells.length !== 3) return false;
   const [, columns, bottom] = m.rows;
