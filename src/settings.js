@@ -1,4 +1,5 @@
 import { VERSION } from './core/constants.js';
+import { DATA } from './core/data.js';
 import { CREATURE_TYPES } from './core/creatures.js';
 import { pageParts } from './core/page.js';
 import { CFG_DEFAULT, S } from './core/state.js';
@@ -86,7 +87,7 @@ export function initSettings() {
     '<h4>Export / import settings</h4><div class="lb">All the settings of the helper (the options above, layout and theme, map zoom, backpack item size, side panels, Action List position) as one piece of text, to keep or to use in another browser.</div>' +
     '<textarea id="ssh-sdata" placeholder="Export puts your settings here. To import, paste exported settings here and press Import."></textarea>' +
     '<div class="btns"><input type="button" class="custombutton" id="ssh-sexp" value="Export"><input type="button" class="custombutton" id="ssh-simp" value="Import"></div>' +
-    '<h4>Learned map data</h4><div class="lb">Walkable and blocked tiles the helper has learned while you played: <b id="ssh-known">' + tilesKnown() + '</b> entries.</div>' +
+    '<h4>Map data</h4><div class="lb">Built into the helper: <b>' + Object.keys(DATA.tiles).length.toLocaleString('en-US') + '</b> tiles.</div><div class="lb">Walkable and blocked tiles the helper has learned in this browser while you played: <b id="ssh-known">' + tilesKnown() + '</b> entries.</div>' +
     '<textarea id="ssh-data" placeholder="Export puts the learned data here. To import, paste exported data here and press Import."></textarea>' +
     '<div class="btns"><input type="button" class="custombutton" id="ssh-exp" value="Export"><input type="button" class="custombutton" id="ssh-imp" value="Import"><input type="button" class="custombutton" id="ssh-reset" value="Forget learned data"><input type="button" class="custombutton" id="ssh-fpclear" value="Clear footprints"></div>' +
     '<div class="lb"><small>Sigmastorm Helper ' + esc(VERSION) + ' (build ' + esc(String(S.build)) + '). Settings are kept in this browser.</small></div></div></td>';
