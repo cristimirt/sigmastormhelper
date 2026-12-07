@@ -55,6 +55,7 @@ The helper only changes how pages look and how they are used in your own browser
 - The profile's **Progress Guide** link (in Decorations) works: the game writes it with two stray spaces in the address, which the helper removes.
 - The **Medal Guide** (the Progress Guide) is in the Modern layout: the tiers of a medal are framed together, and the progress is written beside its bar.
 - The settings page says how many map tiles are built into the helper, apart from those learned in your browser (which start at 0).
+- **Backpack** (profile and pop-up): with resources selected, **Extract Selected** extracts them all at once and shows what the game says about each as the answers arrive.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.
