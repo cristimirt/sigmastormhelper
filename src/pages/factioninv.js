@@ -1,4 +1,5 @@
-import { ITEM } from '../core/constants.js';
+import { ITEM, PREFIX } from '../core/constants.js';
+import { DATA } from '../core/data.js';
 import { fetchDoc, fetchText, withToken } from '../core/net.js';
 import { pageParts } from '../core/page.js';
 import { store } from '../core/storage.js';
@@ -6,24 +7,25 @@ import { alertBad, alertText, esc, https, parseHtml } from '../core/util.js';
 import { mel } from '../layout/dom.js';
 import { steelContainer } from '../layout/steel.js';
 import { gAlerts, mModal } from '../layout/modal.js';
-import { fetchItem, parseItem } from '../tooltips/compare.js';
+import { fetchItem } from '../tooltips/compare.js';
+import { baseOf, CLASSES, readDetail } from './itemdetail.js';
 
 // Faction Inventory: every item of the faction in one list - the tagged items the members carry (the game's "Tagged Item Report")
 // and the items in the faction store - with the numbers of each item, filters, sorting, and buttons to recall them. The list of items
 // comes from two pages of the game; what an item is (type, rarity, level, bonuses, durability) comes from its own tooltip data
-// (fetchitem.php), read once and kept in the browser (see `det` below) so that opening the page again is quick.
+// (fetchitem.php). The game gives the copy itself (quality, upgrades, durability) only for what is worn, in the faction store or your own;
+// of an item another member carries it only gives the base item (t=2), which is the same for every copy: that is built into the helper
+// (data/items.json), so only what is not in there is read.
 // The game's Tagged Item Report page: the helper shows this page there (unless the setting is off)
 export const FI_URL = 'index.php?cmd=guild&subcmd=inventory&subcmd2=report';
 
 const REPORT = 'index.php?cmd=guild&subcmd=inventory&subcmd2=report';
 const MANAGE = 'index.php?cmd=guild&subcmd=manage';
 const STORE = 'Faction Store';
+const KNOWN_ONLY = 'Only known while the item is worn or in the faction store';
 const KEEP = 60 * 24 * 3600 * 1000; // what is known about an item stays this long after it was last seen in the lists
 const PER = [25, 50, 100, 250];
-const BYCOLOR = { '#40FFFF': 'Rare', '#FF40FF': 'Unique', '#FFFF40': 'Legendary', '#FFFFFF': 'Common' };
 const QRANK = ['Uncrafted', 'Very Poor', 'Poor', 'Average', 'Good', 'Very Good', 'Excellent', 'Perfect']; // worst to best
-// the item classes (Core, Psi, ...) of gear; the other items have none
-const CLASSES = ['Core', 'Psi', 'Battlesuit', 'Rad', 'Hardwired'];
 const NOCLASS = 'None';
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Unique: 3, Epic: 4, Legendary: 5, 'Super Elite': 6, Crystalline: 7 };
 
@@ -36,6 +38,9 @@ const RANK = { Common: 0, Uncommon: 1, Rare: 2, Unique: 3, Epic: 4, Legendary: 5
 // one-time value are added when it is sent), `href` only says that the item can be acted on.
 const fieldsOf = (form) => [...form.elements].filter((e) => e.name && !/^(_csrf|_operation)$/.test(e.name) && e.type !== 'submit' && e.type !== 'image' && e.type !== 'button').map((e) => [e.name, e.value]);
 const pic = (im) => https(new URL(im.getAttribute('src') || '', location.href).href); // the pictures come from asset.php now (a relative address)
+
+// your name, from the banner at the top of the page
+const myName = () => { const f = document.querySelector('font[color="#B6C5CB" i]'); return f ? f.textContent.trim().toLowerCase() : ''; };
 
 function readReport(doc) {
   const out = [];
@@ -50,9 +55,16 @@ function readReport(doc) {
       k: 'p' + m[2], kind: 'p', item: +m[1], inv: +m[2], type: +m[3], pid: +m[4], icon: pic(im),
       name: e.textContent.replace(/\s+/g, ' ').trim(), where: who, eq: !!f && /00ff00/i.test(f.getAttribute('color') || ''), href: e.id, post: fieldsOf(e),
     });
+    const i = out[out.length - 1];
+    i.own = who.toLowerCase() === myName();
+    // another member's item that is not worn: the game only answers for the base item, so that is asked for (and shown on hover) at once
+    if (!i.eq && !i.own) i.type = 2;
   });
   return out;
 }
+
+// is what the game says about this entry the copy itself (and not only the base item)?
+const exact = (i) => i.kind === 's' || i.eq || i.own;
 
 // One page of the faction store (on the Manage page): pictures with a link that takes the item.
 function readStore(doc) {
@@ -79,46 +91,6 @@ async function loadStore() {
     if (!fresh || pages.some((rows) => !rows.length)) break;
   }
   return all;
-}
-
-// What an item's tooltip says, as a small record: name, colour of the name, type, rarity, category, quality, level, durability,
-// bonuses, whether it belongs to a set.
-// The colour the tooltip gives the quality (Perfect, Excellent, ...): the last coloured word of the header line
-function gearQ(hdr, parts) {
-  if (!hdr || parts.length !== 3) return '';
-  const f = [...hdr.querySelectorAll('font[color]')].reverse().find((x) => x.textContent.trim() === parts[2]);
-  return f ? f.getAttribute('color') : '';
-}
-
-function readDetail(html) {
-  const it = parseItem(html);
-  const d = it.doc;
-  const text = d.body.textContent.replace(/\s+/g, ' ');
-  const b = d.querySelector('b');
-  const fc = b && b.closest('font[color]');
-  const hdr = d.querySelector('td[colspan="6"]');
-  let rest = hdr ? hdr.textContent.replace(/\s+/g, ' ') : '';
-  const at = it.type ? rest.lastIndexOf(it.type) : -1; // the name may hold the type too ("... Body Armor"): the last one is the type
-  rest = at >= 0 ? rest.slice(at + it.type.length) : '';
-  const parts = rest.split(' - ').map((s) => s.trim());
-  // gear says "Rarity - Category - Quality"; other things (stims, drones, mission items) say less, and may add a line like "Bound (Non-Tradable)"
-  const gear = parts.length === 3;
-  // gear that cannot be crafted has no quality: "Common - Core"
-  const noQ = parts.length === 2 && CLASSES.includes(parts[1]);
-  const col = fc ? fc.getAttribute('color') : '';
-  // gear says its rarity first, and it may be a condition like "HK" or "Fragile (Non-Repairable)"; for the rest it is the first word, if any;
-  // with none, the colour of the name says it (cyan Rare, magenta Unique, yellow Legendary, white Common)
-  const rar = (gear || noQ ? parts[0].replace(/\s*\(.*$/, '') : (rest.match(/^(Common|Uncommon|Rare|Unique|Epic|Legendary|Super Elite|Crystalline)/) || [''])[0]) || BYCOLOR[col.toUpperCase()] || '';
-  const qf = gearQ(hdr, parts);
-  // the upgrade level is shown as a row of pictures under "Upgrade Level"
-  const ul = [...d.querySelectorAll('td')].find((td) => !td.querySelector('td') && td.textContent.trim() === 'Upgrade Level');
-  const up = ul ? (ul.closest('table').innerHTML.match(/forgelevel/g) || []).length : 0;
-  const lv = text.match(/Min Level:\s*(\d+)/);
-  const du = text.match(/Durability:\s*(\d+)\s*\/\s*(\d+)/);
-  return {
-    n: it.name, k: col, v: 4, qc: qf, u: up, t: it.type, r: rar, c: gear || noQ ? parts[1] : '', q: gear ? parts[2] : '',
-    l: lv ? +lv[1] : 0, d: du ? +du[1] : -1, m: du ? +du[2] : 0, b: it.stats.Bonuses || {}, s: /Set Details/.test(text) ? 1 : 0, ts: Date.now(),
-  };
 }
 
 // ---- the members (their profile page: shown when the pointer rests on a name)
@@ -174,11 +146,19 @@ export function initFactionInv() {
   const st = { q: '', where: '', min: '', max: '', eq: '', set: '', offT: new Set(), offC: new Set(), offR: new Set(), offQ: new Set(), sort: { k: 'l', d: -1 }, per: 50, page: 0, ...store.get('fi_ui', {}) };
   st.offT = new Set(); st.offC = new Set(); st.offR = new Set(); st.offQ = new Set(); st.page = 0;
   let items = [];
-  // What an item is (type, rarity, level, bonuses ...) does not change, so it is read once and kept in the browser, by the item and its place in
-  // the inventory (not by where it is now: a recalled or taken item is still known). Only the Refresh link reads everything again.
-  let det = store.get('fi4', {}); // 'item_inv' -> record
-  const old = store.get('fi3', null); // the cache of earlier versions (by 'p'/'s' and the inventory number)
+  // What is known of each copy that was seen worn, in the store or as your own is kept in the browser, by the item and its place in the
+  // inventory (not by where it is now: a recalled or taken item is still known). `bases` are the base items read that are not built in.
+  let det = store.get('fi5', null); // 'item_inv' -> record
+  if (!det) {
+    det = {};
+    // the cache of earlier versions also had base items as if they were the copy: only the records that show a quality or an upgrade are real
+    Object.entries(store.get('fi4', {})).forEach(([k, r]) => { if (r && (r.u > 0 || (r.q && r.q !== 'Uncrafted'))) det[k] = r; });
+    store.set('fi5', det);
+    ['fi3', 'fi4'].forEach((k) => { try { localStorage.removeItem(PREFIX + k); } catch (e) { /* storage unavailable */ } });
+  }
+  const bases = store.get('fi_base', {}); // item -> base record
   const ck = (i) => i.item + '_' + i.inv;
+  const baseFor = (i) => (DATA.items && DATA.items[i.item]) || bases[i.item];
   const sel = new Set();
   let busy = 0; // running loads
   let stop = false;
@@ -223,21 +203,31 @@ export function initFactionInv() {
     const now = Date.now();
     items.forEach((i) => { const d = det[ck(i)]; if (d) d.seen = now; });
     Object.keys(det).forEach((k) => { if (now - (det[k].seen || det[k].ts || 0) > KEEP) delete det[k]; });
-    store.set('fi4', det);
+    store.set('fi5', det);
+    store.set('fi_base', bases);
   };
-  // the cache of earlier versions: its records are taken over once
-  const adopt = () => {
-    if (!old) return;
-    items.forEach((i) => { if (!det[ck(i)] && old[i.k] && old[i.k].n) det[ck(i)] = old[i.k]; });
+  // What the page shows of an entry. Without the copy's own record it is the base item: its quality and upgrade level are unknown ("Unknown",
+  // -1). A copy that was seen before keeps them; the durability of an item another member carries is never known.
+  const info = (i) => {
+    const d = det[ck(i)];
+    if (d) return exact(i) ? d : { ...d, d: -1 };
+    const b = baseFor(i);
+    return b && { ...b, qc: '', q: b.q ? 'Unknown' : '', u: b.c ? -1 : 0, d: -1 };
   };
-  const info = (i) => det[ck(i)];
   const nameOf = (i) => { const d = info(i); return (d && d.n) || i.name || '...'; };
-  const durOf = (i) => { const d = info(i); return d && d.m ? Math.round((d.d / d.m) * 100) : -1; };
+  const durOf = (i) => { const d = info(i); return d && d.m && d.d >= 0 ? Math.round((d.d / d.m) * 100) : -1; };
   // Fetches what the items are, six at a time; the table fills in as the answers arrive.
   async function loadDetails(force) {
-    const todo = items.filter((i) => force || !det[ck(i)] || det[ck(i)].v < 3 || (det[ck(i)].v === 3 && !det[ck(i)].c));
-    // the ones never read first
-    todo.sort((a, b) => (det[ck(a)] ? 1 : 0) - (det[ck(b)] ? 1 : 0));
+    // the copies that can be read and were not yet (or all of them, for Refresh), and one of every base item that is not known
+    const asked = new Set();
+    const todo = items.filter((i) => {
+      if (exact(i)) return force || !det[ck(i)];
+      if (det[ck(i)] || baseFor(i) || asked.has(i.item)) return false;
+      asked.add(i.item);
+      return true;
+    });
+    // the ones nothing is known of first
+    todo.sort((a, b) => (info(a) ? 1 : 0) - (info(b) ? 1 : 0));
     if (!todo.length) { status(''); save(); return; }
     let done = 0;
     let fail = 0;
@@ -255,7 +245,9 @@ export function initFactionInv() {
         try {
           const html = await fetchItem(i.item, i.inv, i.type, i.pid);
           const r = readDetail(html);
-          if (r.n) det[ck(i)] = r; else fail++;
+          if (!r.n) fail++;
+          else if (exact(i)) det[ck(i)] = r;
+          else bases[i.item] = baseOf(r);
         } catch (e) { fail++; }
         done++;
         paint();
@@ -281,7 +273,6 @@ export function initFactionInv() {
       pre = null;
       items = [...(rep || []), ...(sto || [])];
       sel.clear();
-      adopt();
       drawChips();
       drawTable();
       await loadDetails(force);
@@ -382,7 +373,7 @@ export function initFactionInv() {
       return '<tr data-k="' + i.k + '"' + (sel.has(i.k) ? ' class="sel"' : '') + '><td class="c"><input type="checkbox"' + (sel.has(i.k) ? ' checked' : '') + (i.href ? '' : ' disabled') + '></td>' +
         '<td class="i"><img src="' + esc(i.icon) + '" alt="" data-item="' + i.item + '|' + i.inv + '|' + i.type + '|' + i.pid + '"></td>' +
         '<td class="nm"><span data-item="' + i.item + '|' + i.inv + '|' + i.type + '|' + i.pid + '"' + (d && d.k ? ' style="color:' + esc(d.k) + '"' : '') + '>' + name + '</span>' + (i.qty > 1 ? ' <i>x' + i.qty + '</i>' : '') + (d && d.s ? ' <em class="set">set</em>' : '') + '</td>' +
-        '<td class="n">' + (d ? d.l : '') + '</td><td class="w' + (i.kind === 's' ? ' st' : '') + '"' + (i.kind === 'p' ? ' data-pid="' + i.pid + '"' : ' title="' + esc(i.where) + '"') + ' data-who="' + esc(i.where) + '">' + esc(i.where) + '</td><td class="ck">' + (i.eq ? '&#10003;' : '') + '</td><td' + (d && d.qc ? ' style="color:' + esc(d.qc) + '"' : '') + '>' + esc(d ? d.q : '') + '</td><td class="n">' + (d && d.u ? d.u : '') + '</td>' +
+        '<td class="n">' + (d ? d.l : '') + '</td><td class="w' + (i.kind === 's' ? ' st' : '') + '"' + (i.kind === 'p' ? ' data-pid="' + i.pid + '"' : ' title="' + esc(i.where) + '"') + ' data-who="' + esc(i.where) + '">' + esc(i.where) + '</td><td class="ck">' + (i.eq ? '&#10003;' : '') + '</td><td' + (d && d.qc ? ' style="color:' + esc(d.qc) + '"' : '') + (d && d.q === 'Unknown' ? ' class="unk" title="' + KNOWN_ONLY + '">?' : '>' + esc(d ? d.q : '')) + '</td><td class="n' + (d && d.u < 0 ? ' unk" title="' + KNOWN_ONLY + '">?' : '">' + (d && d.u ? d.u : '')) + '</td>' +
         '<td class="n' + (du >= 0 && du < 30 ? ' low' : '') + '">' + (du >= 0 ? du : '') + '</td>' +
         '<td class="a">' + (i.href ? (i.kind === 's' ? '<a href="#" class="fi-do" data-do="take" title="Take it to your backpack">Take</a>' : '<a href="#" class="fi-do" data-do="recall" title="Recall it to the faction store">Recall</a> <span class="fi-bar2">|</span> <a href="#" class="fi-do" data-do="bp" title="Recall it to the faction store, then take it to your backpack">Take</a>') : '') + '</td></tr>';
     }).join('') || '<tr><td colspan="10" class="fi-none">' + (busy ? 'Loading...' : 'No items match.') + '</td></tr>';
@@ -713,7 +704,7 @@ function addCss() {
   s.id = 'ssh-fi-css';
   s.textContent =
     '#ssh-fi{padding:8px 10px 12px;font:11px tahoma,sans-serif;color:#d8d4cb;text-align:left}' +
-    '#ssh-fi a{color:#a7ffff;text-decoration:none}#ssh-fi a:hover{color:#fff}' +
+    '#ssh-fi a{color:#a7ffff;text-decoration:none}#ssh-fi a:hover{color:#fff}#ssh-fi .fi-t td.unk{color:#6c675d;cursor:help}' +
     '#ssh-fi .fi-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:0 2px 6px}#ssh-fi .fi-h b{font-size:15px;color:#fff;letter-spacing:.5px}#ssh-fi .fi-n{color:#9a9488;flex:1}' +
     '#ssh-fi .fi-r{font-size:10px;color:#6c675d}' +
     '#ssh-fi .fi-bar{margin:0 0 6px;padding:4px 8px;border:1px solid #2c2f2f;background:#101414;color:#bdb6aa}#ssh-fi .fi-bar[hidden]{display:none}' +

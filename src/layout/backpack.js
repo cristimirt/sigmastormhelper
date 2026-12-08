@@ -105,12 +105,20 @@ function bpMsg(text, bad) {
   BP.msgT = setTimeout(() => { m.hidden = true; }, 6000);
 }
 
+// the selected items that a click would extract a component from (resources)
+const extractable = () => BP.data.items.filter((i) => BP.sel.has(i.inv) && /subcmd=extractitem/.test(i.href));
+
 // Show or hide the buttons that work on the selected items, and mark the selected ones.
 function bpSync() {
   const bar = BP.box && BP.box.querySelector('.bp-act');
   if (!bar) return;
   bar.hidden = !BP.sel.size;
   bar.querySelector('.cnt').textContent = BP.sel.size + ' selected';
+  // Extract is there only when something selected can be extracted; it says how many of the selected that are
+  const n = extractable().length;
+  const ex = bar.querySelector('[data-a="extract"]');
+  ex.parentElement.style.display = n ? '' : 'none';
+  ex.value = 'Extract Selected (' + n + ')';
   BP.box.querySelectorAll('.bp-c:not(.empty)').forEach((c) => c.classList.toggle('sel', BP.sel.has(c.querySelector('.bp-ck').dataset.inv)));
 }
 
@@ -186,6 +194,7 @@ function bpRender() {
   const bar = mel('div', 'bp-act');
   bar.hidden = true;
   bar.innerHTML = '<div class="r"><b class="cnt"></b><a href="#" data-a="clear">clear</a></div>' +
+    '<div class="r"><input type="button" class="custombutton" data-a="extract" value="Extract Selected"></div>' +
     '<div class="r">Move selected to: <select class="bp-to"></select><input type="button" class="custombutton" data-a="go" value="Go"></div>' +
     '<div class="r"><input type="button" class="custombutton" data-a="combine" value="Combine Selected"><span class="h1"></span></div>' +
     '<div class="r"><input type="text" class="custominput bp-qty" size="3"><input type="button" class="custombutton" data-a="split" value="Split Selected"><span class="h2"></span></div>' +
@@ -470,6 +479,49 @@ function bpDestroyAsk() {
   mModal('Destroy items', body, [{ text: 'Cancel' }, { text: 'Destroy', cls: 'bp-del', fn: () => bpDestroy(ids) }]);
 }
 
+// Extracting several resources at once. The game has no command for several: each one's own is sent, all at once, and a dialog shows
+// what the game answers for each, as the answers arrive. The bag is read again when they all have.
+async function bpExtract() {
+  const list = extractable();
+  if (!list.length) return;
+  const many = (n) => n + ' item' + (n === 1 ? '' : 's');
+  const body = mel('div', 'mm-ex');
+  const head = mel('div', 'mm-h');
+  const rows = mel('div', 'rs');
+  body.append(head, rows);
+  const lines = list.map((i) => {
+    const line = mel('div', 'l wait');
+    const text = mel('span', '', 'Extracting...');
+    line.append(askPicture(i.src, i.tip), text);
+    rows.append(line);
+    return { line, text };
+  });
+  let done = 0;
+  const count = () => { head.textContent = 'Extracting ' + many(list.length) + ': ' + done + ' / ' + list.length; };
+  const say = (l, text, bad) => { l.text.textContent = text; l.line.className = 'l' + (bad ? ' bad' : ''); };
+  count();
+  mModal('Extract components', body, [{ text: 'Close' }]);
+  bpBusy(true);
+  const ok = new Array(list.length).fill(false);
+  await Promise.all(list.map(async (i, n) => {
+    try {
+      const res = await fetch(i.href, { credentials: 'same-origin' });
+      const answer = parseHtml(await res.text());
+      // a refusal of the request itself (a 409, say) is a short plain text, not a message box of the game
+      const note = res.ok ? bpNote(answer) : answer.body.textContent.trim().slice(0, 240);
+      ok[n] = res.ok && !bpBad(answer);
+      say(lines[n], note || (ok[n] ? 'Done.' : 'The game did not do it.'), !ok[n]);
+    } catch (e) { say(lines[n], 'The request failed.', true); }
+    done++;
+    count();
+  }));
+  const loaded = await bpLoad(BP.url);
+  // an item the bag still shows was not extracted, whatever its answer said
+  if (loaded) list.forEach((i, n) => { if (ok[n] && BP.data.items.some((x) => x.inv === i.inv)) { ok[n] = false; say(lines[n], 'Still in the backpack. ' + lines[n].text.textContent, true); } });
+  const got = ok.filter(Boolean).length;
+  head.textContent = 'Extracted ' + got + ' of ' + many(list.length) + (got < list.length ? ', ' + (list.length - got) + ' not' : '') + '.';
+}
+
 function bpSettings() {
   const body = mel('div');
   body.innerHTML = '<div class="mm-h">Item size</div>' + BP_SIZES.map((v) => '<label class="mm-o"><input type="radio" name="bpsize" value="' + v + '"' + (S.bp.size === v ? ' checked' : '') + '> ' + v + '%' + (v === 100 ? ' (original size)' : '') + '</label>').join('');
@@ -590,7 +642,7 @@ export function pfBack(rows) {
     if (!ac) return;
     e.preventDefault();
     const a = ac.dataset.a;
-    if (a === 'clear') { BP.sel.clear(); BP.last = ''; box.querySelectorAll('.bp-ck').forEach((c) => { c.checked = false; }); bpSync(); } else if (a === 'destroy') bpDestroyAsk(); else bpAct(a);
+    if (a === 'clear') { BP.sel.clear(); BP.last = ''; box.querySelectorAll('.bp-ck').forEach((c) => { c.checked = false; }); bpSync(); } else if (a === 'destroy') bpDestroyAsk(); else if (a === 'extract') bpExtract(); else bpAct(a);
   });
   bpRender();
   // The page always loads with the Main folder; open the one that was open last instead (once per page load).
