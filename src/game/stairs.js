@@ -4,7 +4,7 @@
 import { TILE } from '../core/constants.js';
 import { S } from '../core/state.js';
 import { store } from '../core/storage.js';
-import { getRouter } from '../pathfinder/panel.js';
+import { getRouter, pfLevelChanged } from '../pathfinder/panel.js';
 import { fetchText } from '../core/net.js';
 
 const svg = (body) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 65">' + body + '</svg>') + '")';
@@ -26,6 +26,7 @@ export function setLevelFrom(html) {
   if (!m || +m[1] === S.plevel) return false;
   S.plevel = +m[1];
   store.set('plevel', S.plevel);
+  pfLevelChanged(); // the Path Finder's way depends on it
   return true;
 }
 

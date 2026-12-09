@@ -58,6 +58,7 @@ The helper only changes how pages look and how they are used in your own browser
 - **Faction Inventory** loads much faster: what is the same for every copy of an item is built into the helper (758 items), so only worn items, the faction store and items it does not know are asked for. Items another member carries are asked for once instead of twice, also on hover.
 - **Faction Inventory**: the quality, upgrade level and durability of an item another member carries are no longer shown as Uncrafted and 100%; the game does not tell them. They show as ? (durability is blank), unless the item was seen before while worn or in the store.
 - **Backpack** (profile and pop-up): with resources selected, **Extract Selected** extracts them all at once and shows what the game says about each as the answers arrive.
+- **Path Finder** only uses areas of your level or lower (your level is read from your profile, as for the red stairs on the map). When the destination is above your level, it says so instead of showing a way.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.
