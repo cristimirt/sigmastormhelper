@@ -75,10 +75,23 @@ export function swapIn(doc) {
   if (!cur || !nxt) return false;
   const keep = S.viewer && S.viewer.parentNode ? S.viewer : null;
   if (keep) keep.parentNode.removeChild(keep);
+  // The area chat's frame loads its page, scripts and styles as soon as it is put in. The page has it twice (the game's own, hidden
+  // once the Modern layout has rebuilt the page, and the copy in the Location panel), so it is put in without an address and only
+  // the frames that are shown get it (see startFrames).
+  nxt.body.querySelectorAll('iframe[src]').forEach((f) => { f.setAttribute('data-ssh-src', f.getAttribute('src')); f.removeAttribute('src'); });
   setHeaderFrom(cur, nxt);
   cur.body.innerHTML = nxt.body.innerHTML;
   decorateHeader();
   return true;
+}
+
+// The frames that swapIn left without an address: those in the game's own table, hidden by the Modern layout, stay empty.
+function startFrames() {
+  document.querySelectorAll('iframe[data-ssh-src]').forEach((f) => {
+    if (f.closest('[data-ssh-orig]') && document.getElementById('ssh-wp')) return;
+    f.setAttribute('src', f.getAttribute('data-ssh-src'));
+    f.removeAttribute('data-ssh-src');
+  });
 }
 
 export async function show(info, prev) {
@@ -105,6 +118,7 @@ export async function show(info, prev) {
     }
     if (prev.sy !== undefined) window.scrollTo(window.scrollX, prev.sy);
   }
+  startFrames();
   S.slide = !!(prev && prev.t) && S.cfg.slide;
   renderWorld();
   renderActions();
@@ -125,64 +139,39 @@ export async function applyHtml(html) {
 
 const WORLD = 'index.php?cmd=world';
 
-// A move: the game answers the POST with a redirect to the world page, which the browser would follow only after the POST is finished. Here the
-// redirect is not followed: PROBE_FIRST ms after sending the move the world page is asked for, and again until one answer shows the
-// character on the new tile, so the creatures of the new tile show as soon as the game has moved the character. While the move is being handled the game may answer 409 ("Your location changed. Reload the world."):
-// that is not a page and is ignored. A message of the game in the answer of the move itself (not enough energy ...) is the page that is used.
-const PROBE_FIRST = 250; // measured (see the move log setting): the game has moved the character 100 to 280 ms after the move was sent; a request sent at 105 ms saw it in half the cases, at 220 to 290 ms in all of them
-const PROBE_EVERY = 100;
-const PROBES_MAX = 12;
+// A move: the game answers the POST with a redirect to the world page. The redirect is not followed (the browser would ask for the world
+// page only after the POST, and the page it gets is not used); the world page is asked for once the move request is over. Asking
+// earlier does not help (measured): the game answers the requests of one player one after the other, so an early world request waits
+// for the move and is then refused with a 409 ("Your location changed. Reload the world."), which was a wasted request that also
+// held up the real one. Should a 409 come anyway (the game still busy) it is asked again after a moment. A message of the game in the
+// answer of the move itself (not enough energy ...) is the page that is used.
+const RETRY_AFTER = 150;
+const RETRIES_MAX = 6;
 
 async function travel(url) {
   const t0 = performance.now();
   const ms = () => Math.round(performance.now() - t0);
-  const from = (l) => (l ? l.area + ',' + l.x + ',' + l.y : '');
-  const start = from(S.loc);
   let answer = null; // the page the move request itself answered with
-  let won = null; // the first world page that shows the new tile
-  let over = false;
-  let failed = false;
-  let postEnd = 0;
-  let postKind = '';  const post = fetch(url, { credentials: 'same-origin', redirect: 'manual' })
-    .then(async (r) => { postKind = r.type + ' ' + r.status; if (r.type !== 'opaqueredirect' && r.status < 300) answer = await r.text(); })
-    .catch(() => { failed = true; postKind = 'failed'; })
-    .finally(() => { over = true; postEnd = ms(); });
-  const probes = [];
-  const probe = () => {
-    const p = { n: probes.length + 1, asked: ms(), answered: 0, status: 0, moved: false };
-    p.run = fetch(WORLD, { credentials: 'same-origin' })
-      .then(async (res) => {
-        p.status = res.status;
-        const html = res.ok ? await res.text() : null;
-        p.answered = ms();
-        p.moved = html !== null && from(parseLoc(parseHtml(html))) !== start;
-        if (p.moved && won === null) won = html;
-      })
-      .catch(() => { p.status = 'error'; p.answered = ms(); });
-    probes.push(p);
-    return p.run;
-  };
-  // One request at a time (the game answers them one after the other, so more at once only make every one slower): the first after
-  // PROBE_EVERY ms, the next one PROBE_EVERY ms after the answer to the one before showed the character still on the old tile.
-  await sleep(PROBE_FIRST);
-  for (let i = 0; i < PROBES_MAX && won === null && answer === null && !over; i++) {
-    await probe();
-    if (won === null && answer === null) await sleep(PROBE_EVERY);
+  let postKind = '';
+  try {
+    const r = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+    postKind = r.type + ' ' + r.status;
+    if (r.type !== 'opaqueredirect' && r.status < 300) answer = await r.text();
+  } catch (e) {
+    throw new Error('move failed');
   }
-  await post; // the answer is only given once the move request is over too: the game refuses a move that comes while the one before is still being handled ("you cannot move more than one tile at a time"), and the next step of a walk starts right after this returns
-  if (failed && answer === null) throw new Error('move failed');
-  let html = answer !== null ? answer : won;
-  if (html === null) html = await fetchText(WORLD); // the move is over and no request has shown the new tile: whatever the world page says now
-  if (S.cfg.moveLog) {
-    const end = ms();
-    Promise.allSettled(probes.map((p) => p.run)).then(() => {
-      const hit = probes.filter((p) => p.moved).sort((a, b) => a.asked - b.asked)[0];
-      console.log('[Sigmastorm Helper] move timing (ms from sending the move): the move request finished at ' + postEnd + ' (' + postKind + '); ' +
-        (hit ? 'the first world request that showed the new tile was sent at ' + hit.asked + ' (#' + hit.n + ', answered at ' + hit.answered + ', took ' + (hit.answered - hit.asked) + ')' : 'no world request showed the new tile in time') +
-        '; the page was used at ' + end + '; ' + probes.length + ' world requests');
-      console.table(probes.map((p) => ({ '#': p.n, sent: p.asked, answered: p.answered, took: p.answered - p.asked, status: p.status, 'new tile': p.moved })));
-    });
+  const postEnd = ms();
+  let html = answer;
+  const statuses = [];
+  for (let i = 0; html === null && i < RETRIES_MAX; i++) {
+    const res = await fetch(WORLD, { credentials: 'same-origin' });
+    statuses.push(res.status);
+    if (res.ok) html = await res.text();
+    else if (res.status === 409) await sleep(RETRY_AFTER);
+    else break;
   }
+  if (html === null) html = await fetchText(WORLD); // whatever the world page says now
+  if (S.cfg.moveLog) console.log('[Sigmastorm Helper] move timing (ms from sending the move): the move request finished at ' + postEnd + ' (' + postKind + '); the page was ready at ' + ms() + '; world requests: ' + (statuses.join(', ') || 'none'));
   return html;
 }
 

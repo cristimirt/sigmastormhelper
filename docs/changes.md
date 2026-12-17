@@ -42,6 +42,7 @@ The helper only changes how pages look and how they are used in your own browser
 - **F5 and Ctrl+R** reload the page with the token already in the address, so "Request verification failed" no longer flashes up.
 - **Path Finder** panel: every zone on the way has a **W** link to its wiki page, and the website link opens the website on the area you are in.
 - **101 Highridge HQ** keeps its full name on the map (it showed as "Highridge HQ"), so the Path Finder and the Guide and wiki buttons work there.
+- **Moving** sends fewer requests: the world page is asked for once the move is done (it was asked for while the game was still busy, which got a 409 and held up the real one), and the live refresh waits while a move is on its way. The area chat's frame is no longer loaded twice after every step (the game's own hidden copy stays empty).
 - **World maps**: an area's tooltip shows its minimum level. The Path Finder there now starts from the world map itself, not from one of its areas.
 - **More map data** built in: 15 more tiles, and two tiles in Highridge Mines (Shaft) that differ from their usual picture.
 - **Transit Portal**: with a destination picked in the Path Finder, it says where to teleport and highlights that destination's row.
