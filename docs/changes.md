@@ -42,6 +42,7 @@ The helper only changes how pages look and how they are used in your own browser
 - **F5 and Ctrl+R** reload the page with the token already in the address, so "Request verification failed" no longer flashes up.
 - **Path Finder** panel: every zone on the way has a **W** link to its wiki page, and the website link opens the website on the area you are in.
 - **101 Highridge HQ** keeps its full name on the map (it showed as "Highridge HQ"), so the Path Finder and the Guide and wiki buttons work there.
+- **Moving** sends fewer requests: the world page is asked for once the move is done (it was asked for while the game was still busy, which got a 409 and held up the real one), and the live refresh waits while a move is on its way. The area chat's frame is no longer loaded twice after every step (the game's own hidden copy stays empty).
 - **World maps**: an area's tooltip shows its minimum level. The Path Finder there now starts from the world map itself, not from one of its areas.
 - **More map data** built in: 15 more tiles, and two tiles in Highridge Mines (Shaft) that differ from their usual picture.
 - **Transit Portal**: with a destination picked in the Path Finder, it says where to teleport and highlights that destination's row.
@@ -58,6 +59,7 @@ The helper only changes how pages look and how they are used in your own browser
 - **Faction Inventory** loads much faster: what is the same for every copy of an item is built into the helper (758 items), so only worn items, the faction store and items it does not know are asked for. Items another member carries are asked for once instead of twice, also on hover.
 - **Faction Inventory**: the quality, upgrade level and durability of an item another member carries are no longer shown as Uncrafted and 100%; the game does not tell them. They show as ? (durability is blank), unless the item was seen before while worn or in the store.
 - **Backpack** (profile and pop-up): with resources selected, **Extract Selected** extracts them all at once and shows what the game says about each as the answers arrive.
+- **Path Finder** only uses areas of your level or lower (your level is read from your profile, as for the red stairs on the map). When the destination is above your level, it says so instead of showing a way.
 - Personal log: when another player activates a skill on you, their name is a link, and the skill's name has a dotted underline with a tooltip showing what it does at that level.
 - **Journal**: in the messages about being invited to a faction and joining one, the faction's name links to its page.
 - **Two thin lines** under the title bar of the Modern pages (stripes of the game's background) are gone.

@@ -44,7 +44,14 @@ function recompute() {
   st.route = null;
   const { router, dest, here, tile } = st;
   if (!router || !dest || !here || !router.byName[dest] || here.name === dest) return;
-  st.route = router.findRoute(here.name, dest, tile);
+  st.route = router.findRoute(here.name, dest, tile, S.plevel); // only areas of the player's level or lower (S.plevel is 0 while it is not known: no limit)
+}
+
+// The character's level changed (read from the profile): the way is worked out again
+export function pfLevelChanged() {
+  if (!st.open || !st.router) return;
+  recompute();
+  draw();
 }
 
 // Called after every move (renderWorld) and when the panel opens: re-plans when the area changed, later when the tile did.
@@ -127,7 +134,13 @@ function bodyHtml() {
   let h = '<div class="ds">Going to <b>' + esc(to.name) + '</b> <span>Lv ' + to.level + '</span>' + wikiLink(to.name) + '</div>';
   if (!here) return h + '<div class="m">Your current area is not in the map data' + (S.loc ? ' (' + esc(S.loc.area) + ')' : '') + '.</div>';
   if (here.name === to.name) return h + '<div class="dn">You have arrived.</div>';
-  if (!route || !route.length) return h + '<div class="m er">No known way from <b>' + esc(here.name) + '</b> in this data.</div>';
+  if (!route || !route.length) {
+    // too high for the character: the area itself, or (when the way only goes through one) there is no way at all
+    const high = S.plevel > 0 && [here, to].filter((x) => x.kind === 'realm' && x.level > S.plevel);
+    return h + '<div class="m er">' + (high && high.length
+      ? high.map((x) => '<b>' + esc(x.name) + '</b> needs level ' + x.level).join(' and ') + ', above your level (' + S.plevel + ').'
+      : 'No known way from <b>' + esc(here.name) + '</b>' + (S.plevel > 0 ? ' using only areas of level ' + S.plevel + ' or lower' : ' in this data') + '.') + '</div>';
+  }
   const first = route[0];
   const walk = liveWalk(first, st.tile);
   const moves = Math.max(0, Math.round(route.total - first.walk + walk));

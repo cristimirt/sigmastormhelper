@@ -93,7 +93,11 @@ export function create(D) {
 
   // Cheapest way from one area to another. `tile` is [x, y] of where you stand now (optional, makes the first walk exact).
   // Event-only areas are never used as a way through, only as the start or the destination.
-  function findRoute(from, to, tile) {
+  // `maxLevel` (optional) is the player's level: areas with a higher minimum level are never entered, so the start and the
+  // destination must be within it too. Master realm maps carry no level of their own and are always allowed.
+  function findRoute(from, to, tile, maxLevel) {
+    const tooHigh = (n) => maxLevel > 0 && byName[n].kind === 'realm' && byName[n].level > maxLevel;
+    if (tooHigh(from) || tooHigh(to)) return null;
     const key = (n, t) => n + '@' + (t ? t[0] + ',' + t[1] : '');
     const info = {};
     const dist = {};
@@ -111,6 +115,7 @@ export function create(D) {
       if (st.name === to) { goal = k; break; }
       moveOptions(st.name, st.tile).forEach((o) => {
         if (o.e.to !== to && byName[o.e.to].event) return;
+        if (tooHigh(o.e.to)) return;
         const nk = key(o.e.to, o.at);
         const nd = d + o.cost;
         if (dist[nk] === undefined || nd < dist[nk]) {

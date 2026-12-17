@@ -104,7 +104,7 @@ export async function refreshLive() {
 }
 
 function tick() {
-  if (document.visibilityState === 'visible') refreshLive();
+  if (document.visibilityState === 'visible' && !S.busy) refreshLive(); // not while a move is on its way: the game answers one request after the other and the world page that comes back has the banner too
 }
 
 // Enter or the Send button of the faction chat: the same request, in the background.
