@@ -153,10 +153,15 @@ function readLook(doc) {
       if (e.tagName === 'TABLE' && /realms/.test(b)) { realm = e; break; }
       layers.push(abs(b));
     }
-    if (!realm) return null;
+    const creature = urlOf(s1.closest('td'));
+    if (!realm) {
+      // a squad's fight: our side is the faction logo, up to three pictures on top of each other (logo_2 is the top one), no realm, no weapon
+      const logo = [2, 1, 0].map((n) => urlOf(doc.getElementById('logo_' + n + '_img'))).filter(Boolean);
+      return logo.length ? { creature, logo: true, realm: '', weapon: '', layers: logo } : null;
+    }
     const weapon = [...realm.querySelectorAll('td[background]')].find((td) => !td.contains(s0));
     return {
-      creature: urlOf(s1.closest('td')),
+      creature,
       realm: abs(realm.getAttribute('background')),
       weapon: weapon ? abs(weapon.getAttribute('background')) : '',
       layers,
@@ -216,7 +221,9 @@ export function resultHtml(c) {
   const part = (label, n, tip, extra) => '<span title="' + esc(tip) + '" style="cursor:help;color:' + (n < 0 ? '#FF5a5a' : '#97D6E2') + '">' + label + fmt(n) + (extra || '') + '</span>';
   const heart = '<svg viewBox="0 0 16 16" style="width:13px;height:13px;vertical-align:-2px;margin-right:2px"><path fill="#e0262e" d="M8 14.5S1 10 1 5.6C1 3.4 2.6 2 4.4 2c1.4 0 2.6.8 3.6 2.2C9 2.8 10.2 2 11.6 2 13.4 2 15 3.4 15 5.6 15 10 8 14.5 8 14.5z"/></svg>';
   const classIcon = (document.querySelector('img[src*="/skin/classes/"]') || {}).src;
-  const parts = [part('XP ', c.xp, 'Experience'), part(ico(CDN_SKIN + 'gold_button.gif'), c.gold, 'Credits', c.tax > 0 ? ' [' + fmt(c.tax) + ']' : '')];
+  // a squad's fight: the figures are the whole squad's, the lines of the game (who gets how much) are the tooltip
+  const squad = c.type === 2 ? (c.gains || []).map((g) => g.t).join('\n') : '';
+  const parts = [part(squad ? 'Squad XP ' : 'XP ', c.xp, squad || 'Experience'), part(ico(CDN_SKIN + 'gold_button.gif'), c.gold, squad || 'Credits', c.tax > 0 ? ' [' + fmt(c.tax) + ']' : '')];
   if (c.surge) parts.push(part(classIcon ? ico(classIcon) : esc((c.surgeName || 'Surge') + ' '), c.surge, c.surgeName || 'Skill power'));
   parts.push('<span title="Hit points lost in the fight" style="cursor:help;color:' + (c.hpLost > 0 ? '#FF5a5a' : '#97D6E2') + '">' + heart + (c.hpLost > 0 ? '-' : '') + fmt(c.hpLost || 0) + '</span>',
     '<span title="Combat turns (how many times you attacked)" style="cursor:help;color:#97D6E2">&#8635; ' + (c.turns || 0) + '</span>');
@@ -280,7 +287,7 @@ S.pending = 0;
 S.refreshSeq = 0;
 
 // The player lost the fight: the game takes them somewhere else on the map.
-export const playerDied = (c) => c.winner > 0 || (c.winner !== 0 && c.fhp[0] <= 0);
+export const playerDied = (c) => c.type !== 2 && (c.winner > 0 || (c.winner !== 0 && c.fhp[0] <= 0)); // a squad's defeat takes nobody elsewhere
 
 S.died = false;
 
