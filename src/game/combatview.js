@@ -53,7 +53,9 @@ function card(c, i, mark) {
   const ratio = (cur, max) => (max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0);
   const bar = (cls, img, r) => '<div class="bar ' + cls + '"><img src="' + CDN + img + '" style="height:' + px(BAR * r) + 'px" alt=""></div>';
   let por;
-  if (i === 0) {
+  if (i === 0 && look.logo) {
+    por = '<div class="por" style="background-image:' + look.layers.map(bg).join(',') + '">' + mark + '</div>';
+  } else if (i === 0) {
     const layers = look.layers.map(bg).join(',');
     por = '<div class="por" style="background-image:' + (look.realm ? bg(look.realm) : 'none') + '">' +
       '<div class="w" style="background-image:' + (look.weapon ? bg(look.weapon) : 'none') + '"></div>' +

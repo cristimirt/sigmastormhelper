@@ -8,6 +8,7 @@ import { fillEvaluation } from './evaluation.js';
 
 // Creature details in a pop-up (the game's "View Entity" page), with the same background fight.
 S.entRes = [];
+const WORLD = 'index.php?cmd=world';
 
 // The creature's details are a modal (a big window that stays under the small dialogs shown over it); closing it is the modal's own cross.
 export function closeEntity() {
@@ -126,14 +127,14 @@ export async function entityAttack(btn) {
   try {
     const html = await fetchText(new URL(href, location.href).href);
     const c = parseCombat(html);
-    if (!c || c.type !== 0) {
+    if (!c) { // any fight, a solo one or a squad's (type 2)
       if (attackAlert(html)) {
         btn.disabled = false;
         if (res) res.style.display = 'none';
         updateHeader(html);
         return;
       }
-      leave = true; navigate(href); return;
+      leave = true; navigate(WORLD); return;
     }
     if (playerDied(c)) S.died = true;
     S.entRes.push(c);
@@ -156,7 +157,7 @@ export async function entityAttack(btn) {
     if (!playerDied(c) && S.autoAmmo) S.autoAmmo(); // the weapon is nearly empty: an ammo refill is used right away (quicklinks.js)
   } catch (e) {
     leave = true;
-    navigate(href);
+    navigate(WORLD); // not the attack's address: that would attack again
   } finally {
     S.pending--;
     if (!S.pending && !leave) fightsDone();
@@ -179,7 +180,7 @@ export async function doAttack(a) {
   try {
     const html = await fetchText(new URL(href, location.href).href);
     const c = parseCombat(html);
-    if (!c || c.type !== 0) {
+    if (!c) { // any fight, a solo one or a squad's (type 2)
       if (attackAlert(html)) {
         tr.classList.remove('ssh-fight');
         const sp = tr.querySelector('.ssh-spin');
@@ -187,7 +188,7 @@ export async function doAttack(a) {
         updateHeader(html);
         return;
       }
-      leave = true; navigate(href); return;
+      leave = true; navigate(WORLD); return;
     }
     if (playerDied(c)) S.died = true;
     const r = { pos, quick, html: resultHtml(c), log: c };
@@ -201,7 +202,7 @@ export async function doAttack(a) {
     leave = true;
     const sp = tr.querySelector('.ssh-spin');
     if (sp) sp.outerHTML = saved;
-    navigate(href);
+    navigate(WORLD);
   } finally {
     S.pending--;
     if (!S.pending && !leave) fightsDone();
